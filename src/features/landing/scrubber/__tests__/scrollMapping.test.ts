@@ -59,6 +59,18 @@ describe('scrollMapping', () => {
       getStopTargetProgress(2),
       5,
     );
+
+    // Directional bias: gentle forward flick (35% into 2->3) snaps forward to Stop 3
+    expect(getSnapTargetProgress(242 / TOTAL_SCROLL_VH, 1)).toBeCloseTo(
+      getStopTargetProgress(2),
+      5,
+    );
+
+    // Directional bias: gentle backward flick (65% into 2->3) snaps back to Stop 2
+    expect(getSnapTargetProgress(268 / TOTAL_SCROLL_VH, -1)).toBeCloseTo(
+      getStopTargetProgress(1),
+      5,
+    );
   });
 
   it('interpolates focal points between stop 4 (right) and stop 5 (left)', () => {

@@ -104,6 +104,29 @@ export default async function ProductPage({ params }: ProductPageProps) {
             </ul>
           </div>
 
+          {(product.options.finishes ||
+            product.options.engraving ||
+            product.options.note) ? (
+            <div className="rounded-[12px] bg-lavender/70 px-4 py-3 text-xs text-iris">
+              <span className="font-mono uppercase tracking-[0.06em] text-amethyst">
+                Customisable:
+              </span>{' '}
+              {[
+                product.options.finishes
+                  ? `${product.options.finishes.length} finishes`
+                  : null,
+                product.options.engraving
+                  ? `engraving (${product.options.engraving.maxLength} chars)`
+                  : null,
+                product.options.note
+                  ? `hidden note (${product.options.note.maxLength} chars)`
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(' • ')}
+            </div>
+          ) : null}
+
           <ProductDetailClient product={product} />
         </div>
       </div>

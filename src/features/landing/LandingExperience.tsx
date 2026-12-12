@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { storage } from '@/lib/storage';
 import { getFrameUrl } from './config';
 import { FrameCanvas } from './scrubber/FrameCanvas';
@@ -44,6 +44,13 @@ export function LandingExperience() {
 
   const trackRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    document.documentElement.classList.add('landing-no-scrollbar');
+    return () => {
+      document.documentElement.classList.remove('landing-no-scrollbar');
+    };
+  }, []);
 
   const phase: ExperiencePhase = !hydrated
     ? 'checking'

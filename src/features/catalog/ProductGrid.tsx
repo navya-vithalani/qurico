@@ -5,7 +5,9 @@ import { useMemo, useState } from 'react';
 import { Badge, Button } from '@/components/ui';
 import { ACTIVE_OFFER } from '@/data/offers';
 import { PRODUCTS } from '@/data/products';
+import { useCart } from '@/features/cart/CartContext';
 import { getDiscountPercent } from '@/lib/format';
+import { FeaturedCarousel } from './FeaturedCarousel';
 import { Filters, type CategoryFilter } from './Filters';
 import { ProductCard } from './ProductCard';
 import { SearchBar } from './SearchBar';
@@ -29,15 +31,18 @@ function parseCategory(raw: string | null): CategoryFilter {
 export function ProductGrid() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const initialCategory = parseCategory(searchParams.get('category'));
+  const { applyCoupon, couponCode } = useCart();
 
+  const initialCategory = parseCategory(searchParams.get('category'));
   const [query, setQuery] = useState('');
   const [categoryOverride, setCategoryOverride] = useState<CategoryFilter | null>(
     null,
   );
   const [sort, setSort] = useState<SortOption>('featured');
+  const [promoCopied, setPromoCopied] = useState(false);
 
   const category = categoryOverride ?? initialCategory;
+  const featuredProducts = useMemo(() => PRODUCTS.slice(0, 5), []);
 
   function handleCategoryChange(next: CategoryFilter) {
     setCategoryOverride(next);
@@ -55,6 +60,15 @@ export function ProductGrid() {
     setQuery('');
     setSort('featured');
     handleCategoryChange('all');
+  }
+
+  function handleQuickPromo() {
+    applyCoupon(ACTIVE_OFFER.code);
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      void navigator.clipboard.writeText(ACTIVE_OFFER.code).catch(() => {});
+    }
+    setPromoCopied(true);
+    setTimeout(() => setPromoCopied(false), 2400);
   }
 
   const filtered = useMemo(() => {
@@ -85,25 +99,38 @@ export function ProductGrid() {
     });
   }, [query, category, sort]);
 
+  const showCarousel = category === 'all' && !query.trim();
+  const isPromoApplied = couponCode.toUpperCase() === ACTIVE_OFFER.code;
+
   return (
-    <div className="space-y-6">
-      {/* Promo banner (PRD S5) */}
-      <section className="flex flex-col justify-between gap-4 rounded-[12px] bg-lavender px-6 py-5 md:flex-row md:items-center">
+    <div className="space-y-8">
+      {/* Studio intro & interactive CURIOUS15 promo bar (PRD S5) */}
+      <section className="flex flex-col justify-between gap-4 rounded-[12px] bg-lavender px-5 py-5 sm:px-6 md:flex-row md:items-center">
         <div>
-          <h1 className="text-[30px] font-semibold leading-tight text-iris md:text-[40px]">
+          <h1 className="text-[28px] font-semibold leading-tight text-iris sm:text-[34px] md:text-[40px]">
             The Curiosity Cabinet
           </h1>
-          <p className="mt-1 text-base text-ink/75">
+          <p className="mt-1 text-sm text-ink/75 sm:text-base">
             Tactile trinkets, secret compartments, small wonders.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3 self-start rounded-[12px] bg-surface px-4 py-2.5 shadow-card md:self-auto">
+
+        <button
+          type="button"
+          onClick={handleQuickPromo}
+          className="flex flex-wrap items-center gap-3 self-start rounded-[12px] border border-iris/15 bg-surface px-4 py-2.5 text-left shadow-card transition-all duration-150 hover:-translate-y-0.5 active:scale-[0.98] md:self-auto cursor-pointer"
+        >
           <Badge variant="brass">{ACTIVE_OFFER.code}</Badge>
-          <span className="text-sm font-medium text-iris">
-            {ACTIVE_OFFER.label} • Free delivery ₹999+
+          <span className="text-xs font-medium text-iris sm:text-sm">
+            {promoCopied || isPromoApplied
+              ? '15% off applied to cabinet ✓'
+              : `${ACTIVE_OFFER.label} • Tap to apply`}
           </span>
-        </div>
+        </button>
       </section>
+
+      {/* Featured carousel on unfiltered default view */}
+      {showCarousel ? <FeaturedCarousel products={featuredProducts} /> : null}
 
       {/* Search & Sort controls */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -111,7 +138,7 @@ export function ProductGrid() {
         <Sort value={sort} onChange={setSort} />
       </div>
 
-      {/* Category filters */}
+      {/* Category filters & result count */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Filters value={category} onChange={handleCategoryChange} />
         <p className="font-mono text-xs uppercase tracking-[0.06em] text-ink/60">
@@ -136,7 +163,7 @@ export function ProductGrid() {
         </div>
       ) : (
         <section aria-label="Product catalog">
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 lg:gap-6">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 lg:gap-6">
             {filtered.map((product) => (
               <ProductCard key={product.slug} product={product} />
             ))}

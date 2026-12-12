@@ -63,8 +63,35 @@ body {
   }
 }
 
+@keyframes cart-bump {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.28);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-cart-bump {
+  animation: cart-bump 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .stop-reveal {
   animation: qurico-rise 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html.landing-no-scrollbar,
+html.landing-no-scrollbar body {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html.landing-no-scrollbar::-webkit-scrollbar,
+html.landing-no-scrollbar body::-webkit-scrollbar {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

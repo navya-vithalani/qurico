@@ -104,18 +104,27 @@ export function getStopTargetProgress(stopIndex: number): number {
 }
 
 /**
- * If progress is inside a transition, returns the progress of the nearest stop;
+ * If progress is inside a transition, returns the progress of the nearest stop
+ * (with optional directional bias so gentle scroll flicks advance naturally);
  * if already resting on a hold, returns null (no snap needed).
  */
-export function getSnapTargetProgress(progress: number): number | null {
+export function getSnapTargetProgress(
+  progress: number,
+  direction: -1 | 0 | 1 = 0,
+): number | null {
   const state = mapProgressToScrollState(progress);
   if (!state.isTransitioning) return null;
 
   const pairIndex = Math.floor(state.vhPos / STEP_VH);
   const transitionStart = pairIndex * STEP_VH + HOLD_VH;
   const offsetInTransition = state.vhPos - transitionStart;
-  const targetStop =
-    offsetInTransition < TRANSITION_VH / 2 ? pairIndex : pairIndex + 1;
+  const threshold =
+    direction > 0
+      ? TRANSITION_VH * 0.22
+      : direction < 0
+        ? TRANSITION_VH * 0.78
+        : TRANSITION_VH * 0.5;
+  const targetStop = offsetInTransition < threshold ? pairIndex : pairIndex + 1;
 
   return getStopTargetProgress(targetStop);
 }

@@ -12,28 +12,39 @@ export function StoreHeader() {
 
   return (
     <header className="sticky top-0 z-30 border-b border-iris/10 bg-parchment/95 backdrop-blur-md">
-      <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-3 px-4 py-3 md:px-8">
+      <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-2 px-4 py-3 md:gap-4 md:px-8">
         <Link
           href="/store"
           className="shrink-0"
           aria-label={`${SITE_NAME} store home`}
         >
-          <BrandMark variant="lockup" tone="iris" height={38} />
+          <BrandMark
+            variant="lockup"
+            tone="iris"
+            height={34}
+            className="sm:hidden"
+          />
+          <BrandMark
+            variant="lockup"
+            tone="iris"
+            height={40}
+            className="hidden sm:inline-flex"
+          />
         </Link>
 
         <nav
           aria-label="Store navigation"
-          className="flex items-center gap-2 sm:gap-4 text-sm font-medium"
+          className="flex items-center gap-1.5 text-sm font-medium sm:gap-3.5"
         >
           <Link
             href="/store"
-            className="hidden text-ink/80 transition-colors hover:text-amethyst sm:inline"
+            className="hidden text-ink/80 transition-colors hover:text-amethyst md:inline"
           >
             Catalog
           </Link>
           <Link
             href="/store/orders"
-            className="text-ink/80 transition-colors hover:text-amethyst"
+            className="rounded-full px-2.5 py-1.5 text-xs text-ink/80 transition-colors hover:bg-lavender hover:text-iris sm:text-sm"
           >
             Orders
           </Link>
@@ -49,16 +60,19 @@ export function StoreHeader() {
               type="button"
               onClick={signOut}
               title={`Signed in as ${user.email}. Click to sign out.`}
-              className="hidden items-center gap-1.5 rounded-full bg-lavender px-3 py-1.5 text-xs font-medium text-iris hover:bg-iris/15 sm:inline-flex cursor-pointer"
+              aria-label={`Signed in as ${user.name}. Click to sign out.`}
+              className="inline-flex items-center gap-1 rounded-full bg-lavender px-2.5 py-1.5 text-xs font-medium text-iris transition-colors hover:bg-iris/15 sm:px-3 cursor-pointer"
             >
-              <span className="max-w-[96px] truncate">{user.name}</span>
-              <span className="text-ink/50">• Sign out</span>
+              <span className="max-w-[56px] truncate sm:max-w-[96px]">
+                {user.name}
+              </span>
+              <span className="hidden text-ink/50 sm:inline">• Sign out</span>
             </button>
           ) : (
             <button
               type="button"
               onClick={openSignInModal}
-              className="rounded-full bg-lavender px-3.5 py-2 text-xs font-medium text-iris transition-colors hover:bg-iris/15 cursor-pointer"
+              className="rounded-full bg-lavender px-3 py-1.5 text-xs font-medium text-iris transition-colors hover:bg-iris/15 cursor-pointer"
             >
               Sign in
             </button>
@@ -68,12 +82,15 @@ export function StoreHeader() {
             variant="primary"
             size="sm"
             onClick={openDrawer}
+            className="px-3 sm:px-4"
             aria-label={`Open cabinet cart (${itemCount} items)`}
           >
-            <span>Cabinet</span>
+            <span className="text-xs sm:text-sm">Cabinet</span>
             <span
               key={bumpKey}
-              className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brass px-1.5 font-mono text-xs font-bold text-ink transition-transform duration-150"
+              className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brass px-1.5 font-mono text-xs font-bold text-ink ${
+                bumpKey > 0 ? 'animate-cart-bump' : ''
+              }`}
             >
               {itemCount}
             </span>

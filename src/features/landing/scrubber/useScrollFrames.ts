@@ -3,7 +3,7 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import { HOLD_VH } from '../config';
+import { HOLD_VH, STOPS } from '../config';
 import {
   getSnapTargetProgress,
   getStopTargetProgress,
@@ -31,6 +31,8 @@ export function useScrollFrames({
   const lastIntegerFrameRef = useRef(1);
   const activeStopRef = useRef<number | null>(0);
   const showStoreRef = useRef(false);
+  const lastDirectionRef = useRef<-1 | 0 | 1>(0);
+  const isProgrammaticGlideRef = useRef(false);
 
   const snapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const snapTweenRef = useRef<gsap.core.Tween | null>(null);
@@ -49,6 +51,7 @@ export function useScrollFrames({
       snapTweenRef.current.kill();
       snapTweenRef.current = null;
     }
+    isProgrammaticGlideRef.current = false;
   }, []);
 
   const scrollToStop = useCallback(
@@ -56,16 +59,27 @@ export function useScrollFrames({
       const track = trackRef.current;
       if (!track) return;
       cancelSnap();
+
       const maxScroll = Math.max(1, track.offsetHeight - window.innerHeight);
-      const targetY = getStopTargetProgress(stopIndex) * maxScroll;
+      const targetProgress = getStopTargetProgress(stopIndex);
+      const targetY = targetProgress * maxScroll;
+      const stopSpan = Math.max(
+        1,
+        Math.abs(targetProgress - smoothProgressRef.current) * (STOPS.length - 1),
+      );
+      // Continuous ~2.4s per stop so multi-stop journeys flow smoothly.
+      const duration = Math.max(1.8, stopSpan * 2.4);
+
+      isProgrammaticGlideRef.current = true;
       const proxy = { y: window.scrollY };
       snapTweenRef.current = gsap.to(proxy, {
         y: targetY,
-        duration: 0.75,
-        ease: 'power3.out',
+        duration,
+        ease: 'power1.inOut',
         onUpdate: () => window.scrollTo(0, proxy.y),
         onComplete: () => {
           snapTweenRef.current = null;
+          isProgrammaticGlideRef.current = false;
         },
       });
     },
@@ -80,21 +94,27 @@ export function useScrollFrames({
     const scheduleSnap = () => {
       if (snapTimerRef.current) clearTimeout(snapTimerRef.current);
       snapTimerRef.current = setTimeout(() => {
-        const targetProgress = getSnapTargetProgress(targetProgressRef.current);
+        if (isProgrammaticGlideRef.current) return;
+        const targetProgress = getSnapTargetProgress(
+          targetProgressRef.current,
+          lastDirectionRef.current,
+        );
         if (targetProgress === null) return;
         const maxScroll = Math.max(1, track.offsetHeight - window.innerHeight);
         const targetY = targetProgress * maxScroll;
         const proxy = { y: window.scrollY };
+        isProgrammaticGlideRef.current = true;
         snapTweenRef.current = gsap.to(proxy, {
           y: targetY,
-          duration: 0.65,
-          ease: 'power3.out',
+          duration: 0.6,
+          ease: 'power2.out',
           onUpdate: () => window.scrollTo(0, proxy.y),
           onComplete: () => {
             snapTweenRef.current = null;
+            isProgrammaticGlideRef.current = false;
           },
         });
-      }, 220);
+      }, 110);
     };
 
     const trigger = ScrollTrigger.create({
@@ -103,17 +123,22 @@ export function useScrollFrames({
       end: 'bottom bottom',
       scrub: true,
       onUpdate: (self) => {
+        const delta = self.progress - targetProgressRef.current;
+        if (Math.abs(delta) > 0.0005) {
+          lastDirectionRef.current = delta > 0 ? 1 : -1;
+        }
         targetProgressRef.current = self.progress;
-        if (!snapTweenRef.current) {
+        if (!isProgrammaticGlideRef.current) {
           scheduleSnap();
         }
       },
     });
 
-    // Smoothly damp scroll progress at display refresh rate without React re-renders.
+    // Low-pass smooth damping absorbs erratic scroll speed and keeps frame motion liquid.
     const tick = (_time: number, deltaMs: number) => {
       const dt = Math.min(0.05, Math.max(0.001, deltaMs / 1000));
-      const factor = 1 - Math.exp(-10 * dt);
+      const rate = isProgrammaticGlideRef.current ? 12 : 6.5;
+      const factor = 1 - Math.exp(-rate * dt);
       const diff = targetProgressRef.current - smoothProgressRef.current;
 
       if (Math.abs(diff) > 0.0001) {
