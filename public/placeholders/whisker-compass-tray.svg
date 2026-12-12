@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" fill="none">
+  <rect width="800" height="800" fill="#ECE5F0"/>
+  <circle cx="400" cy="400" r="245" fill="#C89D54" stroke="#3B2654" stroke-width="14"/>
+  <circle cx="400" cy="400" r="205" fill="#F7F3EC" stroke="#3B2654" stroke-width="8"/>
+  <circle cx="400" cy="400" r="175" stroke="#C89D54" stroke-width="3" stroke-dasharray="5 9"/>
+  <path d="M400 245 L425 390 L400 545 L375 390 Z" fill="#3B2654"/>
+  <path d="M400 245 L425 390 L375 390 Z" fill="#C89D54"/>
+  <circle cx="400" cy="390" r="22" fill="#3B2654" stroke="#F7F3EC" stroke-width="5"/>
+  <g fill="#3B2654" font-family="monospace" font-size="24" font-weight="700" text-anchor="middle">
+    <text x="400" y="232">N</text>
+    <text x="400" y="582">S</text>
+    <text x="572" y="408">E</text>
+    <text x="228" y="408">W</text>
+  </g>
+  <text x="400" y="710" fill="#6D4C8C" font-family="monospace" font-size="20" letter-spacing="4" text-anchor="middle">QURICO • COMPASS TRAY</text>
+</svg>

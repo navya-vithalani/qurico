@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" fill="none">
+  <rect width="800" height="800" fill="#ECE5F0"/>
+  <circle cx="400" cy="400" r="270" fill="#F7F3EC" stroke="#C89D54" stroke-width="2" stroke-dasharray="6 8"/>
+  <ellipse cx="400" cy="430" rx="185" ry="125" stroke="#3B2654" stroke-width="46"/>
+  <ellipse cx="400" cy="410" rx="185" ry="125" stroke="#C89D54" stroke-width="34"/>
+  <ellipse cx="400" cy="390" rx="185" ry="125" stroke="#3B2654" stroke-width="14"/>
+  <ellipse cx="400" cy="382" rx="148" ry="96" stroke="#C89D54" stroke-width="3" stroke-dasharray="10 12"/>
+  <g fill="#1C1426" font-family="monospace" font-size="22" font-weight="600" text-anchor="middle">
+    <text x="275" y="455" transform="rotate(24 275 455)">Q</text>
+    <text x="335" y="485" transform="rotate(10 335 485)">U</text>
+    <text x="400" y="496">R</text>
+    <text x="465" y="485" transform="rotate(-10 465 485)">I</text>
+    <text x="525" y="455" transform="rotate(-24 525 455)">C</text>
+  </g>
+  <circle cx="400" cy="265" r="9" fill="#C89D54" stroke="#3B2654" stroke-width="4"/>
+  <text x="400" y="710" fill="#6D4C8C" font-family="monospace" font-size="20" letter-spacing="4" text-anchor="middle">QURICO • CIPHER RING</text>
+</svg>

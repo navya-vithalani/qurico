@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" fill="none">
+  <rect width="800" height="800" fill="#ECE5F0"/>
+  <circle cx="400" cy="410" r="250" fill="#F7F3EC"/>
+  <path d="M362 178 C362 145 438 145 438 178 L426 325 C424 345 376 345 374 325 Z" fill="#5C3A28" stroke="#3B2654" stroke-width="6"/>
+  <rect x="366" y="325" width="68" height="22" rx="6" fill="#C89D54" stroke="#3B2654" stroke-width="5"/>
+  <ellipse cx="400" cy="378" rx="92" ry="30" fill="#C89D54" stroke="#3B2654" stroke-width="6"/>
+  <circle cx="400" cy="528" r="88" fill="#6D4C8C" stroke="#3B2654" stroke-width="8"/>
+  <circle cx="400" cy="528" r="62" fill="#3B2654" stroke="#C89D54" stroke-width="4"/>
+  <path d="M372 544 C368 510 375 492 383 482 L391 497 L409 497 L417 482 C425 492 432 510 428 544 C422 560 378 560 372 544 Z" stroke="#C89D54" stroke-width="5" fill="none"/>
+  <rect x="520" y="340" width="44" height="190" rx="8" transform="rotate(14 520 340)" fill="#6D4C8C" stroke="#3B2654" stroke-width="5"/>
+  <text x="400" y="710" fill="#6D4C8C" font-family="monospace" font-size="20" letter-spacing="4" text-anchor="middle">QURICO • WAX SEAL KIT</text>
+</svg>

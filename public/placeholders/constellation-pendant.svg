@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" fill="none">
+  <rect width="800" height="800" fill="#ECE5F0"/>
+  <path d="M290 80 L388 262 M510 80 L412 262" stroke="#C89D54" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="400" cy="272" r="22" stroke="#C89D54" stroke-width="8" fill="#F7F3EC"/>
+  <circle cx="400" cy="452" r="168" fill="#3B2654" stroke="#C89D54" stroke-width="14"/>
+  <circle cx="400" cy="452" r="142" stroke="#C89D54" stroke-width="2" stroke-dasharray="4 7"/>
+  <path d="M325 420 L385 375 L455 415 L430 495 L350 510 Z" stroke="#C89D54" stroke-width="2.5"/>
+  <circle cx="325" cy="420" r="8" fill="#F7F3EC"/>
+  <circle cx="385" cy="375" r="10" fill="#C89D54"/>
+  <circle cx="455" cy="415" r="7" fill="#F7F3EC"/>
+  <circle cx="430" cy="495" r="9" fill="#C89D54"/>
+  <circle cx="350" cy="510" r="6" fill="#F7F3EC"/>
+  <path d="M400 325 L406 343 L424 349 L406 355 L400 373 L394 355 L376 349 L394 343 Z" fill="#C89D54"/>
+  <text x="400" y="710" fill="#6D4C8C" font-family="monospace" font-size="20" letter-spacing="4" text-anchor="middle">QURICO • STAR PENDANT</text>
+</svg>

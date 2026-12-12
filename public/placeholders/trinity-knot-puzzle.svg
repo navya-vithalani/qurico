@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" fill="none">
+  <rect width="800" height="800" fill="#ECE5F0"/>
+  <circle cx="400" cy="400" r="250" fill="#F7F3EC"/>
+  <circle cx="400" cy="335" r="108" stroke="#3B2654" stroke-width="28"/>
+  <circle cx="400" cy="335" r="108" stroke="#C89D54" stroke-width="14"/>
+  <circle cx="335" cy="445" r="108" stroke="#3B2654" stroke-width="28"/>
+  <circle cx="335" cy="445" r="108" stroke="#6D4C8C" stroke-width="14"/>
+  <circle cx="465" cy="445" r="108" stroke="#3B2654" stroke-width="28"/>
+  <circle cx="465" cy="445" r="108" stroke="#C89D54" stroke-width="14"/>
+  <circle cx="400" cy="408" r="16" fill="#3B2654"/>
+  <text x="400" y="710" fill="#6D4C8C" font-family="monospace" font-size="20" letter-spacing="4" text-anchor="middle">QURICO • TRINITY KNOT</text>
+</svg>
