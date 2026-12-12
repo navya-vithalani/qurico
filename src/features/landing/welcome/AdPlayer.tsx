@@ -4,11 +4,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui';
 
 export interface AdPlayerProps {
-  /** True once user pressed "Start the experience" and video should be visible & playing */
+  /** True once user pressed "Start the experience" or "Watch film" */
   active: boolean;
   /** True once underlying canvas has painted frame 1 */
   frame1Ready: boolean;
-  /** Called synchronously from user gesture or when video ends/skips/errors */
+  /** Called when video ends, is skipped, or fails to play */
   onVideoFinish: () => void;
   /** Exposed video ref so parent can call play() synchronously inside click handler */
   videoRef: React.RefObject<HTMLVideoElement | null>;
@@ -30,8 +30,12 @@ export function AdPlayer({
     if (vid && !vid.paused) {
       vid.pause();
     }
+    if (frame1Ready) {
+      onVideoFinish();
+      return;
+    }
     setCuttingToLanding(true);
-  }, [videoRef]);
+  }, [frame1Ready, onVideoFinish, videoRef]);
 
   // TRD: Keep the video visible until frame 1 is drawn, then remove it (no flash).
   useEffect(() => {
@@ -40,7 +44,6 @@ export function AdPlayer({
       onVideoFinish();
       return;
     }
-    // Safety fallback if connection stalls before frame 1 decodes.
     const timer = setTimeout(() => {
       onVideoFinish();
     }, 1500);
@@ -62,7 +65,9 @@ export function AdPlayer({
   return (
     <div
       className={`fixed inset-0 z-50 bg-iris ${
-        active ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
+        active
+          ? 'pointer-events-auto opacity-100'
+          : 'pointer-events-none opacity-0'
       }`}
       aria-hidden={!active}
     >
@@ -71,7 +76,11 @@ export function AdPlayer({
         src="/video/qurico-ad.mp4"
         poster="/video/qurico-ad-poster.webp"
         playsInline
-        preload="auto"
+        preload="metadata"
+        onPlay={() => {
+          finishedRef.current = false;
+          setCuttingToLanding(false);
+        }}
         onEnded={triggerCut}
         onError={() => {
           if (active) triggerCut();
@@ -85,7 +94,7 @@ export function AdPlayer({
             variant="brass"
             size="sm"
             onClick={triggerCut}
-            aria-label="Skip introduction film"
+            aria-label="Skip promo film"
           >
             Skip
           </Button>

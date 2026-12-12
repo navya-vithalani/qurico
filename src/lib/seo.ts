@@ -10,7 +10,10 @@ export function getSiteUrl(): string {
 }
 
 export function isIndexable(): boolean {
-  return process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production';
+  if (process.env.VERCEL_ENV) {
+    return process.env.VERCEL_ENV === 'production';
+  }
+  return process.env.NODE_ENV === 'production';
 }
 
 interface MetadataOptions {
@@ -25,12 +28,21 @@ export function buildMetadata({
   title,
   description,
   path,
-  image = '/brand/logo-wordmark.png',
+  image,
   noIndex = false,
 }: MetadataOptions): Metadata {
   const siteUrl = getSiteUrl();
   const canonical = `${siteUrl}${path.startsWith('/') ? path : `/${path}`}`;
   const allowIndex = !noIndex && isIndexable();
+
+  const resolvedImage = image
+    ? [
+        {
+          url: image.startsWith('http') ? image : `${siteUrl}${image}`,
+          alt: `${SITE_NAME} — ${SITE_TAGLINE}`,
+        },
+      ]
+    : undefined;
 
   return {
     title,
@@ -47,18 +59,13 @@ export function buildMetadata({
       title,
       description,
       url: canonical,
-      images: [
-        {
-          url: image.startsWith('http') ? image : `${siteUrl}${image}`,
-          alt: `${SITE_NAME} — ${SITE_TAGLINE}`,
-        },
-      ],
+      ...(resolvedImage ? { images: resolvedImage } : {}),
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description,
-      images: [image.startsWith('http') ? image : `${siteUrl}${image}`],
+      ...(resolvedImage ? { images: resolvedImage.map((img) => img.url) } : {}),
     },
   };
 }

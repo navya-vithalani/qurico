@@ -73,6 +73,11 @@ export function LandingExperience() {
 
   const enterLanding = useCallback(() => {
     storage.markWelcomeSeen();
+    setPhaseOverride('landing');
+  }, []);
+
+  const handleSkipToSite = useCallback(() => {
+    storage.markWelcomeSeen();
     window.scrollTo(0, 0);
     setPhaseOverride('landing');
   }, []);
@@ -105,7 +110,10 @@ export function LandingExperience() {
     <main className="relative min-h-dvh bg-iris text-parchment">
       {/* Underlying landing stage mounts immediately so frame 1 is painted before video ends */}
       {useCrossfadeMode ? (
-        <ReducedMotionView onFirstFrameReady={handleFrame1Drawn} />
+        <ReducedMotionView
+          onFirstFrameReady={handleFrame1Drawn}
+          onWatchFilm={handleStartVideo}
+        />
       ) : (
         <div
           ref={trackRef}
@@ -136,6 +144,7 @@ export function LandingExperience() {
                 activeStop={activeStop}
                 showStoreButton={showStoreButton}
                 onSelectStop={scrollToStop}
+                onWatchFilm={handleStartVideo}
               />
             ) : null}
 
@@ -156,19 +165,17 @@ export function LandingExperience() {
       {phase === 'welcome' ? (
         <WelcomeScreen
           onStartVideo={handleStartVideo}
-          onSkipToSite={enterLanding}
+          onSkipToSite={handleSkipToSite}
         />
       ) : null}
 
-      {/* Ad player stays mounted until welcome/video finishes so play() runs from click gesture */}
-      {phase !== 'landing' ? (
-        <AdPlayer
-          active={phase === 'video'}
-          frame1Ready={frame1Ready}
-          onVideoFinish={enterLanding}
-          videoRef={videoRef}
-        />
-      ) : null}
+      {/* Keep AdPlayer mounted so the promo film can be replayed anytime with sound */}
+      <AdPlayer
+        active={phase === 'video'}
+        frame1Ready={frame1Ready}
+        onVideoFinish={enterLanding}
+        videoRef={videoRef}
+      />
     </main>
   );
 }

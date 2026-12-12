@@ -33,7 +33,6 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     title: `${product.name} — ${SITE_NAME}`,
     description: product.description,
     path: `/store/product/${product.slug}`,
-    image: product.images[0]?.src,
   });
 }
 

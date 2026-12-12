@@ -13,7 +13,11 @@ const FOOTER_LINKS = [
   { label: 'My Orders', href: '/store/orders' },
 ] as const;
 
-export function Footer() {
+export interface FooterProps {
+  onWatchFilm?: () => void;
+}
+
+export function Footer({ onWatchFilm }: FooterProps) {
   return (
     <footer
       aria-label="Landing footer"
@@ -31,11 +35,20 @@ export function Footer() {
           <Link
             key={item.label}
             href={item.href}
-            className="transition-colors hover:text-brass whitespace-nowrap"
+            className="whitespace-nowrap transition-colors hover:text-brass"
           >
             {item.label}
           </Link>
         ))}
+        {onWatchFilm ? (
+          <button
+            type="button"
+            onClick={onWatchFilm}
+            className="whitespace-nowrap text-brass transition-colors hover:text-parchment cursor-pointer"
+          >
+            ▶ Watch film
+          </button>
+        ) : null}
       </nav>
 
       <span className="hidden shrink-0 font-mono text-[11px] uppercase tracking-[0.06em] text-brass lg:inline">

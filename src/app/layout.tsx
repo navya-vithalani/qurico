@@ -1,9 +1,10 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Outfit, Space_Mono } from 'next/font/google';
 import type { ReactNode } from 'react';
 import {
   buildMetadata,
   getOrganizationJsonLd,
+  getSiteUrl,
   getWebsiteJsonLd,
   SITE_NAME,
   SITE_TAGLINE,
@@ -24,17 +25,32 @@ const spaceMono = Space_Mono({
   display: 'swap',
 });
 
+export const viewport: Viewport = {
+  themeColor: '#3B2654',
+  width: 'device-width',
+  initialScale: 1,
+};
+
 export const metadata: Metadata = {
+  metadataBase: new URL(getSiteUrl()),
   ...buildMetadata({
     title: `${SITE_NAME} — ${SITE_TAGLINE}`,
     description:
       'Tactile, customisable curiosities with secret compartments, pocket ciphers, and keepsake relics.',
     path: '/',
   }),
+  appleWebApp: {
+    capable: true,
+    title: SITE_NAME,
+    statusBarStyle: 'default',
+  },
   icons: {
     icon: '/brand/icon-192.png',
     apple: '/brand/icon-192.png',
   },
+  verification: process.env.GOOGLE_SITE_VERIFICATION
+    ? { google: process.env.GOOGLE_SITE_VERIFICATION }
+    : undefined,
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

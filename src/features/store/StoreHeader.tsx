@@ -5,10 +5,12 @@ import { BrandMark, Button } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useCart } from '@/features/cart/CartContext';
 import { SITE_NAME } from '@/lib/seo';
+import { useStoreFilm } from './StoreProviders';
 
 export function StoreHeader() {
   const { user, isAuthenticated, openSignInModal, signOut } = useAuth();
   const { itemCount, openDrawer, bumpKey } = useCart();
+  const { openPromoFilm } = useStoreFilm();
 
   return (
     <header className="sticky top-0 z-30 border-b border-iris/10 bg-parchment/95 backdrop-blur-md">
@@ -34,7 +36,7 @@ export function StoreHeader() {
 
         <nav
           aria-label="Store navigation"
-          className="flex items-center gap-1.5 text-sm font-medium sm:gap-3.5"
+          className="flex items-center gap-1.5 text-sm font-medium sm:gap-3"
         >
           <Link
             href="/store"
@@ -48,9 +50,18 @@ export function StoreHeader() {
           >
             Orders
           </Link>
+          <button
+            type="button"
+            onClick={openPromoFilm}
+            aria-label="Watch promo film"
+            className="hidden items-center gap-1 rounded-full border border-iris/25 px-3 py-1.5 text-xs text-iris transition-colors hover:bg-lavender sm:inline-flex cursor-pointer"
+          >
+            <span aria-hidden="true">▶</span>
+            <span>Film</span>
+          </button>
           <Link
             href="/"
-            className="hidden rounded-full border border-iris/25 px-3 py-1 text-xs text-iris transition-colors hover:bg-lavender md:inline-flex"
+            className="hidden rounded-full border border-iris/25 px-3 py-1.5 text-xs text-iris transition-colors hover:bg-lavender lg:inline-flex"
           >
             Story
           </Link>

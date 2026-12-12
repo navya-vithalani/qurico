@@ -4,7 +4,11 @@ import { Button } from '@/components/ui';
 import { Footer } from './Footer';
 import { StopReveal } from './StopReveal';
 
-export function Stop6Finale() {
+export interface Stop6FinaleProps {
+  onWatchFilm?: () => void;
+}
+
+export function Stop6Finale({ onWatchFilm }: Stop6FinaleProps) {
   return (
     <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between">
       {/* Top third: headline, supporting line, CTA */}
@@ -31,7 +35,7 @@ export function Stop6Finale() {
       </div>
 
       {/* Bottom slim footer strip (<= 15% screen height) */}
-      <Footer />
+      <Footer onWatchFilm={onWatchFilm} />
     </div>
   );
 }

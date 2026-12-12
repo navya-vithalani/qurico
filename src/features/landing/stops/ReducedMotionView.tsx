@@ -7,13 +7,17 @@ import { StopOverlay } from './StopOverlay';
 
 export interface ReducedMotionViewProps {
   onFirstFrameReady?: () => void;
+  onWatchFilm?: () => void;
 }
 
 /**
  * PRD L7 & TRD low-bandwidth mode:
  * Renders the 6 stop stills with opacity crossfades and no scroll snapping.
  */
-export function ReducedMotionView({ onFirstFrameReady }: ReducedMotionViewProps) {
+export function ReducedMotionView({
+  onFirstFrameReady,
+  onWatchFilm,
+}: ReducedMotionViewProps) {
   const [activeStop, setActiveStop] = useState(0);
   const trackRef = useRef<HTMLDivElement>(null);
   const readyReportedRef = useRef(false);
@@ -84,6 +88,7 @@ export function ReducedMotionView({ onFirstFrameReady }: ReducedMotionViewProps)
           activeStop={activeStop}
           showStoreButton={activeStop >= 1}
           onSelectStop={handleSelectStop}
+          onWatchFilm={onWatchFilm}
         />
       </div>
     </div>

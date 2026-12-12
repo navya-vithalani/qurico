@@ -58,6 +58,17 @@ src/
 1. **Pass 1 (Foundation):** Next.js 16 setup, design tokens, UI primitives, 12-item catalog, branded assets, placeholder routes, pricing tests.
 2. **Pass 2 (Landing):** Welcome overlay, ad film player, 242-frame scroll canvas, 6 stops & reduced motion.
 3. **Pass 3 (Store Logic):** Search/filter/sort, customiser & saved designs, cart drawer, promo codes, addresses, UPI/Card/COD tabs, mock sign-in, order history.
-4. **Pass 4 (Polish):** Responsive QA across 360px / 768px / 1440px, keyboard & accessibility cleanup.
-5. **Pass 5 (PWA & Mobile):** Store service worker, offline fallback, mobile `/` -> `/store` redirect (`src/proxy.ts`).
-6. **Pass 6 (SEO & Launch):** Metadata/OG verification, Vercel deployment, Search Console setup.
+4. **Pass 4 (Polish):** Featured carousel, hover-to-expand cards, promo quick-apply, cart bump & responsive QA across 360px / 768px / 1440px.
+5. **Pass 5 (PWA & Mobile):** Store service worker (`public/sw.js`), `/store/offline` fallback, phone `/` → `/store` 307 redirect (`src/proxy.ts`), promo film replay.
+6. **Pass 6 (SEO & Launch):** Per-page OG share images, canonical URLs, `sitemap.xml`, `robots.txt`, JSON-LD (`Organization` + `WebSite`), environment config.
+
+## Deployment & Search Console
+
+Set these environment variables in Vercel (Production only is indexable via `VERCEL_ENV === 'production'`):
+
+- `NEXT_PUBLIC_SITE_URL` — canonical production origin (e.g. `https://qurico.example.com`)
+- `GOOGLE_SITE_VERIFICATION` — Google Search Console verification token
+
+After deploying:
+1. Verify `/sitemap.xml`, `/robots.txt`, and `/manifest.webmanifest` return HTTP 200.
+2. Add the property in Google Search Console, verify using the token, and submit `sitemap.xml`.

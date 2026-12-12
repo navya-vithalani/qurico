@@ -6,6 +6,7 @@ import { Badge, Button } from '@/components/ui';
 import { ACTIVE_OFFER } from '@/data/offers';
 import { PRODUCTS } from '@/data/products';
 import { useCart } from '@/features/cart/CartContext';
+import { useStoreFilm } from '@/features/store/StoreProviders';
 import { getDiscountPercent } from '@/lib/format';
 import { FeaturedCarousel } from './FeaturedCarousel';
 import { Filters, type CategoryFilter } from './Filters';
@@ -32,6 +33,7 @@ export function ProductGrid() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { applyCoupon, couponCode } = useCart();
+  const { openPromoFilm } = useStoreFilm();
 
   const initialCategory = parseCategory(searchParams.get('category'));
   const [query, setQuery] = useState('');
@@ -115,18 +117,29 @@ export function ProductGrid() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleQuickPromo}
-          className="flex flex-wrap items-center gap-3 self-start rounded-[12px] border border-iris/15 bg-surface px-4 py-2.5 text-left shadow-card transition-all duration-150 hover:-translate-y-0.5 active:scale-[0.98] md:self-auto cursor-pointer"
-        >
-          <Badge variant="brass">{ACTIVE_OFFER.code}</Badge>
-          <span className="text-xs font-medium text-iris sm:text-sm">
-            {promoCopied || isPromoApplied
-              ? '15% off applied to cabinet ✓'
-              : `${ACTIVE_OFFER.label} • Tap to apply`}
-          </span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
+          <button
+            type="button"
+            onClick={openPromoFilm}
+            className="inline-flex h-11 items-center gap-1.5 rounded-[12px] border border-iris/20 bg-surface px-4 text-xs font-medium text-iris shadow-card transition-all duration-150 hover:-translate-y-0.5 active:scale-[0.98] sm:text-sm cursor-pointer"
+          >
+            <span aria-hidden="true">▶</span>
+            <span>Watch promo film</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleQuickPromo}
+            className="flex flex-wrap items-center gap-2.5 rounded-[12px] border border-iris/15 bg-surface px-4 py-2.5 text-left shadow-card transition-all duration-150 hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
+          >
+            <Badge variant="brass">{ACTIVE_OFFER.code}</Badge>
+            <span className="text-xs font-medium text-iris sm:text-sm">
+              {promoCopied || isPromoApplied
+                ? '15% off applied ✓'
+                : `${ACTIVE_OFFER.label} • Tap to apply`}
+            </span>
+          </button>
+        </div>
       </section>
 
       {/* Featured carousel on unfiltered default view */}
