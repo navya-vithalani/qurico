@@ -14,6 +14,7 @@ export const TRACK_HEIGHT_VH = TOTAL_SCROLL_VH + 100; // +100vh pinned viewport
 
 export interface ScrollFrameState {
   frame: number;
+  exactFrame: number;
   activeStop: number | null;
   isTransitioning: boolean;
   focal: FocalPoint;
@@ -32,8 +33,8 @@ function lerp(a: number, b: number, t: number): number {
 }
 
 /**
- * Pure function mapping scroll progress [0..1] to exact frame index, activeStop,
- * transition status, and interpolated canvas focal point.
+ * Pure function mapping scroll progress [0..1] to exact frame index, sub-frame float,
+ * activeStop, transition status, and interpolated canvas focal point.
  */
 export function mapProgressToScrollState(progress: number): ScrollFrameState {
   const p = clamp01(progress);
@@ -46,6 +47,7 @@ export function mapProgressToScrollState(progress: number): ScrollFrameState {
     if (vhPos <= holdEnd || i === STOPS.length - 1) {
       return {
         frame: STOPS[i],
+        exactFrame: STOPS[i],
         activeStop: i,
         isTransitioning: false,
         focal: STOP_CONFIGS[i].focal,
@@ -56,15 +58,17 @@ export function mapProgressToScrollState(progress: number): ScrollFrameState {
     const nextHoldStart = holdEnd + TRANSITION_VH;
     if (vhPos < nextHoldStart) {
       const t = (vhPos - holdEnd) / TRANSITION_VH;
-      const frame = Math.max(
+      const exactFrame = Math.max(
         1,
-        Math.min(FRAME_COUNT, Math.round(lerp(STOPS[i], STOPS[i + 1], t))),
+        Math.min(FRAME_COUNT, lerp(STOPS[i], STOPS[i + 1], t)),
       );
+      const frame = Math.round(exactFrame);
       const fromFocal = STOP_CONFIGS[i].focal;
       const toFocal = STOP_CONFIGS[i + 1].focal;
 
       return {
         frame,
+        exactFrame,
         activeStop: null,
         isTransitioning: true,
         focal: {
@@ -76,8 +80,10 @@ export function mapProgressToScrollState(progress: number): ScrollFrameState {
     }
   }
 
+  const last = STOPS[STOPS.length - 1];
   return {
-    frame: STOPS[STOPS.length - 1],
+    frame: last,
+    exactFrame: last,
     activeStop: STOPS.length - 1,
     isTransitioning: false,
     focal: STOP_CONFIGS[STOPS.length - 1].focal,

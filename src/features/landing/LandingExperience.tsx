@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
 import { storage } from '@/lib/storage';
-import { getFrameUrl, HOLD_VH } from './config';
+import { getFrameUrl } from './config';
 import { FrameCanvas } from './scrubber/FrameCanvas';
 import { TRACK_HEIGHT_VH } from './scrubber/scrollMapping';
 import { useFrameLoader } from './scrubber/useFrameLoader';
@@ -53,11 +53,12 @@ export function LandingExperience() {
   const frameLoader = useFrameLoader(hydrated && !prefersReducedMotion);
   const useCrossfadeMode = prefersReducedMotion || frameLoader.lowBandwidth;
 
-  const { frame, activeStop, focal, vhPos, scrollToStop } = useScrollFrames({
-    trackRef,
-    enabled: hydrated && !useCrossfadeMode,
-    onFrameChange: frameLoader.boostAround,
-  });
+  const { activeStop, showStoreButton, smoothProgressRef, scrollToStop } =
+    useScrollFrames({
+      trackRef,
+      enabled: hydrated && !useCrossfadeMode,
+      onFrameChange: frameLoader.boostAround,
+    });
 
   const handleFrame1Drawn = useCallback(() => {
     setFrame1Ready(true);
@@ -93,8 +94,6 @@ export function LandingExperience() {
     }
   }, [enterLanding]);
 
-  const showStoreButton = vhPos >= HOLD_VH + 90; // Stop 2 onward (150vh+)
-
   return (
     <main className="relative min-h-dvh bg-iris text-parchment">
       {/* Underlying landing stage mounts immediately so frame 1 is painted before video ends */}
@@ -120,8 +119,7 @@ export function LandingExperience() {
 
             <FrameCanvas
               cache={frameLoader.cache}
-              targetFrame={frame}
-              focal={focal}
+              smoothProgressRef={smoothProgressRef}
               decodeVersion={frameLoader.decodeVersion}
               onFrame1Drawn={handleFrame1Drawn}
             />

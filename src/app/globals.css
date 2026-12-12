@@ -64,7 +64,7 @@ body {
 }
 
 .stop-reveal {
-  animation: qurico-rise 600ms ease-out both;
+  animation: qurico-rise 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,13 +1,14 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import type { FocalPoint } from '../config';
+import { useEffect, useRef, type RefObject } from 'react';
 import type { FrameCache, FrameDrawable } from './frameCache';
+import { mapProgressToScrollState } from './scrollMapping';
 
 export interface FrameCanvasProps {
   cache: FrameCache;
-  targetFrame: number;
-  focal: FocalPoint;
+  /** Mutable progress [0..1] smoothed continuously without triggering React re-renders. */
+  smoothProgressRef: RefObject<number>;
+  /** Incremented whenever an async frame decode completes. */
   decodeVersion: number;
   onFrame1Drawn?: () => void;
 }
@@ -25,104 +26,146 @@ function getDrawableSize(drawable: FrameDrawable): { width: number; height: numb
   };
 }
 
+function drawCover(
+  ctx: CanvasRenderingContext2D,
+  drawable: FrameDrawable,
+  targetW: number,
+  targetH: number,
+  fx: number,
+  fy: number,
+) {
+  const { width: imgW, height: imgH } = getDrawableSize(drawable);
+  if (imgW === 0 || imgH === 0) return;
+
+  const scale = Math.max(targetW / imgW, targetH / imgH);
+  const drawW = imgW * scale;
+  const drawH = imgH * scale;
+  const offsetX = (targetW - drawW) * fx;
+  const offsetY = (targetH - drawH) * fy;
+
+  ctx.drawImage(drawable, offsetX, offsetY, drawW, drawH);
+}
+
 export function FrameCanvas({
   cache,
-  targetFrame,
-  focal,
+  smoothProgressRef,
   decodeVersion,
   onFrame1Drawn,
 }: FrameCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const rafRef = useRef<number | null>(null);
   const lastDrawnRef = useRef<{
-    frame: number;
+    exactFrame: number;
     fx: number;
     fy: number;
     w: number;
     h: number;
+    decodeVersion: number;
   } | null>(null);
   const frame1ReportedRef = useRef(false);
+  const decodeVersionRef = useRef(decodeVersion);
+  const onFrame1DrawnRef = useRef(onFrame1Drawn);
+
+  useEffect(() => {
+    decodeVersionRef.current = decodeVersion;
+  }, [decodeVersion]);
+
+  useEffect(() => {
+    onFrame1DrawnRef.current = onFrame1Drawn;
+  }, [onFrame1Drawn]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const scheduleDraw = () => {
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
-      rafRef.current = requestAnimationFrame(() => {
-        rafRef.current = null;
-        const rect = canvas.getBoundingClientRect();
-        if (rect.width === 0 || rect.height === 0) return;
+    let rafId = 0;
 
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const targetW = Math.round(rect.width * dpr);
-        const targetH = Math.round(rect.height * dpr);
+    const renderTick = () => {
+      rafId = requestAnimationFrame(renderTick);
 
-        if (canvas.width !== targetW || canvas.height !== targetH) {
-          canvas.width = targetW;
-          canvas.height = targetH;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const targetW = Math.round(rect.width * dpr);
+      const targetH = Math.round(rect.height * dpr);
+
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+
+      const state = mapProgressToScrollState(smoothProgressRef.current);
+      const dv = decodeVersionRef.current;
+      const prev = lastDrawnRef.current;
+
+      if (
+        prev &&
+        Math.abs(prev.exactFrame - state.exactFrame) < 0.002 &&
+        Math.abs(prev.fx - state.focal.x) < 0.0005 &&
+        Math.abs(prev.fy - state.focal.y) < 0.0005 &&
+        prev.w === targetW &&
+        prev.h === targetH &&
+        prev.decodeVersion === dv
+      ) {
+        return;
+      }
+
+      const floorFrame = Math.floor(state.exactFrame);
+      const ceilFrame = Math.ceil(state.exactFrame);
+      const frac = state.exactFrame - floorFrame;
+
+      const base =
+        cache.getExactDrawable(floorFrame) ?? cache.getBestDrawable(state.frame)?.drawable;
+      if (!base) return;
+
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      ctx.clearRect(0, 0, targetW, targetH);
+      ctx.globalAlpha = 1;
+      drawCover(ctx, base, targetW, targetH, state.focal.x, state.focal.y);
+
+      // Blend adjacent frame for fluid sub-frame motion when scrolling slowly.
+      if (ceilFrame !== floorFrame && frac > 0.02 && frac < 0.98) {
+        const nextDrawable = cache.getExactDrawable(ceilFrame);
+        if (nextDrawable) {
+          ctx.globalAlpha = frac;
+          drawCover(
+            ctx,
+            nextDrawable,
+            targetW,
+            targetH,
+            state.focal.x,
+            state.focal.y,
+          );
+          ctx.globalAlpha = 1;
         }
+      }
 
-        const best = cache.getBestDrawable(targetFrame);
-        if (!best) return;
+      lastDrawnRef.current = {
+        exactFrame: state.exactFrame,
+        fx: state.focal.x,
+        fy: state.focal.y,
+        w: targetW,
+        h: targetH,
+        decodeVersion: dv,
+      };
 
-        const prev = lastDrawnRef.current;
-        if (
-          prev &&
-          prev.frame === best.frame &&
-          prev.fx === focal.x &&
-          prev.fy === focal.y &&
-          prev.w === targetW &&
-          prev.h === targetH
-        ) {
-          return;
-        }
-
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-
-        const { width: imgW, height: imgH } = getDrawableSize(best.drawable);
-        if (imgW === 0 || imgH === 0) return;
-
-        const scale = Math.max(targetW / imgW, targetH / imgH);
-        const drawW = imgW * scale;
-        const drawH = imgH * scale;
-        const offsetX = (targetW - drawW) * focal.x;
-        const offsetY = (targetH - drawH) * focal.y;
-
-        ctx.clearRect(0, 0, targetW, targetH);
-        ctx.drawImage(best.drawable, offsetX, offsetY, drawW, drawH);
-
-        lastDrawnRef.current = {
-          frame: best.frame,
-          fx: focal.x,
-          fy: focal.y,
-          w: targetW,
-          h: targetH,
-        };
-
-        if (best.frame === 1 && !frame1ReportedRef.current) {
-          frame1ReportedRef.current = true;
-          onFrame1Drawn?.();
-        }
-      });
+      if (floorFrame === 1 && !frame1ReportedRef.current) {
+        frame1ReportedRef.current = true;
+        onFrame1DrawnRef.current?.();
+      }
     };
 
-    scheduleDraw();
-
-    const handleResize = () => scheduleDraw();
-    window.addEventListener('resize', handleResize);
-    return () => {
-      window.removeEventListener('resize', handleResize);
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
-    };
-  }, [cache, targetFrame, focal.x, focal.y, decodeVersion, onFrame1Drawn]);
+    rafId = requestAnimationFrame(renderTick);
+    return () => cancelAnimationFrame(rafId);
+  }, [cache, smoothProgressRef]);
 
   return (
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="h-full w-full block bg-iris"
+      className="block h-full w-full bg-iris"
     />
   );
 }

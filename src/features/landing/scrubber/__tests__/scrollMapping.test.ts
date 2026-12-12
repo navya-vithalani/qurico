@@ -20,12 +20,13 @@ describe('scrollMapping', () => {
     expect(stop1End.activeStop).toBe(0);
     expect(stop1End.isTransitioning).toBe(false);
 
-    // Mid-transition 1->2: 105vh
+    // Mid-transition 1->2: 105vh (midpoint of [60..150])
     const mid12 = mapProgressToScrollState(105 / TOTAL_SCROLL_VH);
     expect(mid12.activeStop).toBeNull();
     expect(mid12.isTransitioning).toBe(true);
     expect(mid12.frame).toBeGreaterThan(STOPS[0]);
     expect(mid12.frame).toBeLessThan(STOPS[1]);
+    expect(mid12.exactFrame).toBeCloseTo((STOPS[0] + STOPS[1]) / 2, 3);
 
     // Stop 6 end: 1.0
     const stop6 = mapProgressToScrollState(1);

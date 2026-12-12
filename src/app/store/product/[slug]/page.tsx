@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Badge, Button } from '@/components/ui';
+import { Badge } from '@/components/ui';
 import { CATEGORY_LABELS, getProductBySlug, PRODUCTS } from '@/data/products';
 import { getReviewsForProduct } from '@/data/reviews';
+import { Gallery } from '@/features/product/Gallery';
+import { ProductDetailClient } from '@/features/product/ProductDetailClient';
 import { formatRupees, getDiscountPercent } from '@/lib/format';
 import { buildMetadata, SITE_NAME } from '@/lib/seo';
 
@@ -36,12 +37,11 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   });
 }
 
-export default async function ProductPlaceholderPage({ params }: ProductPageProps) {
+export default async function ProductPage({ params }: ProductPageProps) {
   const { slug } = await params;
   const product = getProductBySlug(slug);
   if (!product) notFound();
 
-  const image = product.images[0];
   const discount = getDiscountPercent(product.price, product.mrp);
   const reviews = getReviewsForProduct(product.slug);
 
@@ -52,24 +52,17 @@ export default async function ProductPlaceholderPage({ params }: ProductPageProp
           Store
         </Link>{' '}
         /{' '}
-        <span className="text-iris font-medium">{product.name}</span>
+        <Link
+          href={`/store?category=${product.category}`}
+          className="hover:text-amethyst"
+        >
+          {CATEGORY_LABELS[product.category]}
+        </Link>{' '}
+        / <span className="font-medium text-iris">{product.name}</span>
       </nav>
 
       <div className="grid gap-8 md:grid-cols-2">
-        <div className="relative aspect-square overflow-hidden rounded-[12px] bg-lavender shadow-card">
-          <Image
-            src={image.src}
-            alt={image.alt}
-            fill
-            sizes="(max-width: 768px) 100vw, 50vw"
-            priority
-            style={{
-              objectPosition: image.position ?? '50% 50%',
-              transform: image.scale ? `scale(${image.scale})` : undefined,
-            }}
-            className="object-cover"
-          />
-        </div>
+        <Gallery images={product.images} />
 
         <div className="flex flex-col gap-5">
           <div className="flex flex-wrap items-center gap-2">
@@ -111,33 +104,14 @@ export default async function ProductPlaceholderPage({ params }: ProductPageProp
             </ul>
           </div>
 
-          <div className="rounded-[12px] border border-iris/15 bg-surface p-4 text-sm">
-            <p className="font-medium text-iris">Customisation options (coming in Pass 3)</p>
-            <ul className="mt-1 list-disc pl-5 text-ink/75">
-              {product.options.finishes ? (
-                <li>
-                  Finishes: {product.options.finishes.map((f) => f.label).join(', ')}
-                </li>
-              ) : null}
-              {product.options.engraving ? (
-                <li>Engraving up to {product.options.engraving.maxLength} characters</li>
-              ) : null}
-              {product.options.note ? (
-                <li>Hidden rolled note up to {product.options.note.maxLength} characters</li>
-              ) : null}
-            </ul>
-          </div>
-
-          <div className="flex flex-wrap gap-3 pt-2">
-            <Button href="/store" variant="secondary">
-              Back to catalog
-            </Button>
-          </div>
+          <ProductDetailClient product={product} />
         </div>
       </div>
 
       <section aria-label="Sample reviews" className="space-y-4">
-        <h2 className="text-[22px] font-semibold text-iris">Curious notes from keepers</h2>
+        <h2 className="text-[22px] font-semibold text-iris">
+          Curious notes from keepers
+        </h2>
         <div className="grid gap-4 md:grid-cols-2">
           {reviews.map((review) => (
             <article
@@ -150,7 +124,9 @@ export default async function ProductPlaceholderPage({ params }: ProductPageProp
                 </span>
                 <Badge variant="lavender">Sample review</Badge>
               </div>
-              <p className="mt-3 text-sm text-ink/85">&ldquo;{review.quote}&rdquo;</p>
+              <p className="mt-3 text-sm text-ink/85">
+                &ldquo;{review.quote}&rdquo;
+              </p>
             </article>
           ))}
         </div>

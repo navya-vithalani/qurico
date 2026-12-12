@@ -91,6 +91,18 @@ export class FrameCache {
   }
 
   /**
+   * Returns exact decoded frame if ready, without fallback search.
+   */
+  getExactDrawable(targetFrame: number): FrameDrawable | null {
+    const exact = this.bitmaps.get(targetFrame);
+    if (exact) return exact;
+    if (this.blobs.has(targetFrame) && !this.decoding.has(targetFrame)) {
+      void this.decodeFrame(targetFrame, targetFrame);
+    }
+    return null;
+  }
+
+  /**
    * Returns exact decoded frame if ready, otherwise nearest ready frame.
    */
   getBestDrawable(targetFrame: number): { frame: number; drawable: FrameDrawable } | null {

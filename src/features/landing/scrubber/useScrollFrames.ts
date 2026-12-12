@@ -3,11 +3,11 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { HOLD_VH } from '../config';
 import {
   getSnapTargetProgress,
   getStopTargetProgress,
   mapProgressToScrollState,
-  type ScrollFrameState,
 } from './scrollMapping';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -23,10 +23,15 @@ export function useScrollFrames({
   enabled,
   onFrameChange,
 }: UseScrollFramesOptions) {
-  const [state, setState] = useState<ScrollFrameState>(() =>
-    mapProgressToScrollState(0),
-  );
-  const progressRef = useRef(0);
+  const [activeStop, setActiveStop] = useState<number | null>(0);
+  const [showStoreButton, setShowStoreButton] = useState(false);
+
+  const targetProgressRef = useRef(0);
+  const smoothProgressRef = useRef(0);
+  const lastIntegerFrameRef = useRef(1);
+  const activeStopRef = useRef<number | null>(0);
+  const showStoreRef = useRef(false);
+
   const snapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const snapTweenRef = useRef<gsap.core.Tween | null>(null);
   const onFrameChangeRef = useRef(onFrameChange);
@@ -56,8 +61,8 @@ export function useScrollFrames({
       const proxy = { y: window.scrollY };
       snapTweenRef.current = gsap.to(proxy, {
         y: targetY,
-        duration: 0.55,
-        ease: 'power2.out',
+        duration: 0.75,
+        ease: 'power3.out',
         onUpdate: () => window.scrollTo(0, proxy.y),
         onComplete: () => {
           snapTweenRef.current = null;
@@ -75,21 +80,21 @@ export function useScrollFrames({
     const scheduleSnap = () => {
       if (snapTimerRef.current) clearTimeout(snapTimerRef.current);
       snapTimerRef.current = setTimeout(() => {
-        const targetProgress = getSnapTargetProgress(progressRef.current);
+        const targetProgress = getSnapTargetProgress(targetProgressRef.current);
         if (targetProgress === null) return;
         const maxScroll = Math.max(1, track.offsetHeight - window.innerHeight);
         const targetY = targetProgress * maxScroll;
         const proxy = { y: window.scrollY };
         snapTweenRef.current = gsap.to(proxy, {
           y: targetY,
-          duration: 0.45,
-          ease: 'power2.out',
+          duration: 0.65,
+          ease: 'power3.out',
           onUpdate: () => window.scrollTo(0, proxy.y),
           onComplete: () => {
             snapTweenRef.current = null;
           },
         });
-      }, 150);
+      }, 220);
     };
 
     const trigger = ScrollTrigger.create({
@@ -98,15 +103,44 @@ export function useScrollFrames({
       end: 'bottom bottom',
       scrub: true,
       onUpdate: (self) => {
-        progressRef.current = self.progress;
-        const next = mapProgressToScrollState(self.progress);
-        setState(next);
-        onFrameChangeRef.current?.(next.frame);
+        targetProgressRef.current = self.progress;
         if (!snapTweenRef.current) {
           scheduleSnap();
         }
       },
     });
+
+    // Smoothly damp scroll progress at display refresh rate without React re-renders.
+    const tick = (_time: number, deltaMs: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, deltaMs / 1000));
+      const factor = 1 - Math.exp(-10 * dt);
+      const diff = targetProgressRef.current - smoothProgressRef.current;
+
+      if (Math.abs(diff) > 0.0001) {
+        smoothProgressRef.current += diff * factor;
+      } else {
+        smoothProgressRef.current = targetProgressRef.current;
+      }
+
+      const state = mapProgressToScrollState(smoothProgressRef.current);
+      if (state.frame !== lastIntegerFrameRef.current) {
+        lastIntegerFrameRef.current = state.frame;
+        onFrameChangeRef.current?.(state.frame);
+      }
+
+      if (state.activeStop !== activeStopRef.current) {
+        activeStopRef.current = state.activeStop;
+        setActiveStop(state.activeStop);
+      }
+
+      const nextShowStore = state.vhPos >= HOLD_VH + 90;
+      if (nextShowStore !== showStoreRef.current) {
+        showStoreRef.current = nextShowStore;
+        setShowStoreButton(nextShowStore);
+      }
+    };
+
+    gsap.ticker.add(tick);
 
     const handleUserInput = () => cancelSnap();
     window.addEventListener('wheel', handleUserInput, { passive: true });
@@ -130,6 +164,7 @@ export function useScrollFrames({
 
     return () => {
       cancelSnap();
+      gsap.ticker.remove(tick);
       trigger.kill();
       window.removeEventListener('wheel', handleUserInput);
       window.removeEventListener('touchstart', handleUserInput);
@@ -139,7 +174,9 @@ export function useScrollFrames({
   }, [enabled, trackRef, cancelSnap]);
 
   return {
-    ...state,
+    activeStop,
+    showStoreButton,
+    smoothProgressRef,
     scrollToStop,
   };
 }
