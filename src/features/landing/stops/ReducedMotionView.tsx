@@ -6,6 +6,7 @@ import { getFrameUrl, STOP_CONFIGS } from '../config';
 import { StopOverlay } from './StopOverlay';
 
 export interface ReducedMotionViewProps {
+  isLandingActive?: boolean;
   onFirstFrameReady?: () => void;
   onWatchFilm?: () => void;
 }
@@ -15,6 +16,7 @@ export interface ReducedMotionViewProps {
  * Renders the 6 stop stills with opacity crossfades and no scroll snapping.
  */
 export function ReducedMotionView({
+  isLandingActive = true,
   onFirstFrameReady,
   onWatchFilm,
 }: ReducedMotionViewProps) {
@@ -42,10 +44,27 @@ export function ReducedMotionView({
   }, []);
 
   const handleSelectStop = useCallback((index: number) => {
+    const clamped = Math.max(0, Math.min(STOP_CONFIGS.length - 1, index));
     const vh = window.innerHeight || 1;
-    window.scrollTo({ top: index * vh, behavior: 'auto' });
-    setActiveStop(index);
+    window.scrollTo({ top: clamped * vh, behavior: 'auto' });
+    setActiveStop(clamped);
   }, []);
+
+  useEffect(() => {
+    if (!isLandingActive) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        handleSelectStop(activeStop + 1);
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        handleSelectStop(activeStop - 1);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isLandingActive, activeStop, handleSelectStop]);
 
   return (
     <div

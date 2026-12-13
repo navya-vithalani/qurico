@@ -104,6 +104,18 @@ export function getStopTargetProgress(stopIndex: number): number {
 }
 
 /**
+ * Returns the nearest stop index [0..5] for any scroll progress [0..1].
+ */
+export function getNearestStopIndex(progress: number): number {
+  const state = mapProgressToScrollState(progress);
+  if (state.activeStop !== null) return state.activeStop;
+  const pairIndex = Math.floor(state.vhPos / STEP_VH);
+  const transitionStart = pairIndex * STEP_VH + HOLD_VH;
+  const offsetInTransition = state.vhPos - transitionStart;
+  return offsetInTransition < TRANSITION_VH / 2 ? pairIndex : pairIndex + 1;
+}
+
+/**
  * If progress is inside a transition, returns the progress of the nearest stop
  * (with optional directional bias so gentle scroll flicks advance naturally);
  * if already resting on a hold, returns null (no snap needed).

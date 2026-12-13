@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { STOPS } from '../../config';
 import {
+  getNearestStopIndex,
   getSnapTargetProgress,
   getStopTargetProgress,
   mapProgressToScrollState,
@@ -71,6 +72,14 @@ describe('scrollMapping', () => {
       getStopTargetProgress(1),
       5,
     );
+  });
+
+  it('resolves nearest stop index across holds and transitions', () => {
+    expect(getNearestStopIndex(0)).toBe(0);
+    expect(getNearestStopIndex(180 / TOTAL_SCROLL_VH)).toBe(1);
+    expect(getNearestStopIndex(230 / TOTAL_SCROLL_VH)).toBe(1);
+    expect(getNearestStopIndex(280 / TOTAL_SCROLL_VH)).toBe(2);
+    expect(getNearestStopIndex(1)).toBe(5);
   });
 
   it('interpolates focal points between stop 4 (right) and stop 5 (left)', () => {

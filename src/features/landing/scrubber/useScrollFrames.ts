@@ -5,6 +5,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { HOLD_VH, STOPS } from '../config';
 import {
+  getNearestStopIndex,
   getSnapTargetProgress,
   getStopTargetProgress,
   mapProgressToScrollState,
@@ -15,12 +16,25 @@ gsap.registerPlugin(ScrollTrigger);
 export interface UseScrollFramesOptions {
   trackRef: RefObject<HTMLDivElement | null>;
   enabled: boolean;
+  isLandingActive?: boolean;
   onFrameChange?: (frame: number) => void;
+}
+
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  return (
+    tag === 'INPUT' ||
+    tag === 'TEXTAREA' ||
+    tag === 'SELECT' ||
+    target.isContentEditable
+  );
 }
 
 export function useScrollFrames({
   trackRef,
   enabled,
+  isLandingActive = true,
   onFrameChange,
 }: UseScrollFramesOptions) {
   const [activeStop, setActiveStop] = useState<number | null>(0);
@@ -33,14 +47,20 @@ export function useScrollFrames({
   const showStoreRef = useRef(false);
   const lastDirectionRef = useRef<-1 | 0 | 1>(0);
   const isProgrammaticGlideRef = useRef(false);
+  const navTargetStopRef = useRef<number | null>(null);
 
   const snapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const snapTweenRef = useRef<gsap.core.Tween | null>(null);
   const onFrameChangeRef = useRef(onFrameChange);
+  const isLandingActiveRef = useRef(isLandingActive);
 
   useEffect(() => {
     onFrameChangeRef.current = onFrameChange;
   }, [onFrameChange]);
+
+  useEffect(() => {
+    isLandingActiveRef.current = isLandingActive;
+  }, [isLandingActive]);
 
   const cancelSnap = useCallback(() => {
     if (snapTimerRef.current) {
@@ -52,25 +72,28 @@ export function useScrollFrames({
       snapTweenRef.current = null;
     }
     isProgrammaticGlideRef.current = false;
+    navTargetStopRef.current = null;
   }, []);
 
   const scrollToStop = useCallback(
     (stopIndex: number) => {
       const track = trackRef.current;
       if (!track) return;
+      const clampedStop = Math.max(0, Math.min(STOPS.length - 1, stopIndex));
       cancelSnap();
 
       const maxScroll = Math.max(1, track.offsetHeight - window.innerHeight);
-      const targetProgress = getStopTargetProgress(stopIndex);
+      const targetProgress = getStopTargetProgress(clampedStop);
       const targetY = targetProgress * maxScroll;
       const stopSpan = Math.max(
         1,
         Math.abs(targetProgress - smoothProgressRef.current) * (STOPS.length - 1),
       );
-      // Continuous ~2.4s per stop so multi-stop journeys flow smoothly.
-      const duration = Math.max(1.8, stopSpan * 2.4);
+      // Unhurried ~3.2s per stop so transitions are smooth and easy to follow.
+      const duration = Math.max(2.6, stopSpan * 3.2);
 
       isProgrammaticGlideRef.current = true;
+      navTargetStopRef.current = clampedStop;
       const proxy = { y: window.scrollY };
       snapTweenRef.current = gsap.to(proxy, {
         y: targetY,
@@ -80,6 +103,7 @@ export function useScrollFrames({
         onComplete: () => {
           snapTweenRef.current = null;
           isProgrammaticGlideRef.current = false;
+          navTargetStopRef.current = null;
         },
       });
     },
@@ -106,7 +130,7 @@ export function useScrollFrames({
         isProgrammaticGlideRef.current = true;
         snapTweenRef.current = gsap.to(proxy, {
           y: targetY,
-          duration: 0.6,
+          duration: 1.2,
           ease: 'power2.out',
           onUpdate: () => window.scrollTo(0, proxy.y),
           onComplete: () => {
@@ -134,10 +158,10 @@ export function useScrollFrames({
       },
     });
 
-    // Low-pass smooth damping absorbs erratic scroll speed and keeps frame motion liquid.
+    // Gentle low-pass damping slows rapid wheel bursts into a continuous glide.
     const tick = (_time: number, deltaMs: number) => {
       const dt = Math.min(0.05, Math.max(0.001, deltaMs / 1000));
-      const rate = isProgrammaticGlideRef.current ? 12 : 6.5;
+      const rate = isProgrammaticGlideRef.current ? 9 : 4.5;
       const factor = 1 - Math.exp(-rate * dt);
       const diff = targetProgressRef.current - smoothProgressRef.current;
 
@@ -174,8 +198,32 @@ export function useScrollFrames({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (
-        event.key === 'ArrowDown' ||
-        event.key === 'ArrowUp' ||
+        !isLandingActiveRef.current ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        isEditableTarget(event.target)
+      ) {
+        return;
+      }
+
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        const baseStop =
+          navTargetStopRef.current ??
+          getNearestStopIndex(targetProgressRef.current);
+        const delta = event.key === 'ArrowDown' ? 1 : -1;
+        const nextStop = Math.max(
+          0,
+          Math.min(STOPS.length - 1, baseStop + delta),
+        );
+        if (nextStop !== baseStop) {
+          scrollToStop(nextStop);
+        }
+        return;
+      }
+
+      if (
         event.key === 'PageDown' ||
         event.key === 'PageUp' ||
         event.key === 'Home' ||
@@ -196,7 +244,7 @@ export function useScrollFrames({
       window.removeEventListener('pointerdown', handleUserInput);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [enabled, trackRef, cancelSnap]);
+  }, [enabled, trackRef, cancelSnap, scrollToStop]);
 
   return {
     activeStop,

@@ -64,6 +64,7 @@ export function LandingExperience() {
     useScrollFrames({
       trackRef,
       enabled: hydrated && !useCrossfadeMode,
+      isLandingActive: phase === 'landing',
       onFrameChange: frameLoader.boostAround,
     });
 
@@ -111,6 +112,7 @@ export function LandingExperience() {
       {/* Underlying landing stage mounts immediately so frame 1 is painted before video ends */}
       {useCrossfadeMode ? (
         <ReducedMotionView
+          isLandingActive={phase === 'landing'}
           onFirstFrameReady={handleFrame1Drawn}
           onWatchFilm={handleStartVideo}
         />
